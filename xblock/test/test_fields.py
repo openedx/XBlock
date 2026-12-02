@@ -22,7 +22,7 @@ from xblock.fields import (
     ScopeIds, Sentinel, UNIQUE_ID, scope_key, Date, Timedelta, RelativeTime, ScoreField, ListScoreField
 )
 from xblock.scorable import Score
-from xblock.test.tools import TestRuntime
+from xblock.test.tools import TestRuntime, TestKey
 
 
 class FieldTest(unittest.TestCase):
@@ -717,25 +717,36 @@ def test_scope_key():
         pref_lst = List(scope=Scope.preferences, name='')
         user_info_lst = List(scope=Scope.user_info, name='')
 
-    sids = ScopeIds(user_id="_bob",
-                    block_type="b.12#ob",
-                    def_id="..",
-                    usage_id="..")
-
+    usage_key = TestKey("b.12#ob", "..")
+    sids = ScopeIds(user_id="_bob", block_type=usage_key.block_type, def_id=usage_key, usage_id=usage_key)
     field_data = DictFieldData({})
 
     runtime = TestRuntime(Mock(), services={'field-data': field_data})
     block = TestBlock(runtime, None, sids)
 
-    # Format: usage or block ID/field_name/user_id
-    for item, correct_key in [[TestBlock.field_x, "__..../field__x/NONE.NONE"],
-                              [TestBlock.user_info_lst, "NONE.NONE/user__info__lst/____bob"],
-                              [TestBlock.pref_lst, "b..12_35_ob/pref__lst/____bob"],
-                              [TestBlock.user_lst, "__..../user__lst/____bob"],
-                              [TestBlock.uss_lst, "__..../uss__lst/NONE.NONE"],
-                              [TestBlock.settings_lst, "__..../settings__lst/NONE.NONE"]]:
-        key = scope_key(item, block)
-        assert key == correct_key
+    # Format: <usage_key|type>/<field_name>/<user_id>
+    # Note that our <usage_key> is a TestKey, which is formatted as:
+    #    tk:<type>$<id>             <- original
+    #    tk: <type>$   <id>
+    #    tk-_<type>_36_<id>         <- encoded
+    # And our particular <type> is:
+    #    b.12#ob                    <- original
+    #    b. 12#   ob
+    #    b..12_35_ob                <- encoded
+    # And our particular <id> is:
+    #   ..                          <- original
+    #   . .
+    #   ....                        <- encoded
+    # And so the full formatted TestKey instance is:
+    #    tk:b.12#ob$..              <- original
+    #    tk: b. 12#   ob$   . .
+    #    tk-_b..12_35_ob_36_....    <- encoded
+    assert scope_key(TestBlock.field_x, block) == "tk-_b..12_35_ob_36_..../field__x/NONE.NONE"
+    assert scope_key(TestBlock.user_info_lst, block) == "NONE.NONE/user__info__lst/____bob"
+    assert scope_key(TestBlock.pref_lst, block) == "b..12_35_ob/pref__lst/____bob"
+    assert scope_key(TestBlock.user_lst, block) == "tk-_b..12_35_ob_36_..../user__lst/____bob"
+    assert scope_key(TestBlock.uss_lst, block) == "tk-_b..12_35_ob_36_..../uss__lst/NONE.NONE"
+    assert scope_key(TestBlock.settings_lst, block) == "tk-_b..12_35_ob_36_..../settings__lst/NONE.NONE"
 
 
 def test_field_display_name():
@@ -763,10 +774,13 @@ def test_unique_id_default():
         field_a = String(default=UNIQUE_ID, scope=Scope.settings)
         field_b = String(default=UNIQUE_ID, scope=Scope.user_state)
 
-    sids = ScopeIds(user_id="bob",
-                    block_type="bobs-type",
-                    def_id="definition-id",
-                    usage_id="usage-id")
+    usage_key = TestKey("testtype", "..")
+    sids = ScopeIds(
+        user_id="_bob",
+        block_type=usage_key.block_type,
+        def_id=usage_key,
+        usage_id=usage_key,
+    )
 
     runtime = TestRuntime(services={'field-data': DictFieldData({})})
     block = TestBlock(runtime, DictFieldData({}), sids)
@@ -785,7 +799,7 @@ def test_unique_id_default():
     assert unique_b != block.field_b
     # Change the usage id. Unique ID default for both fields should change.
     runtime = TestRuntime(services={'field-data': DictFieldData({})})
-    block = TestBlock(runtime, DictFieldData({}), sids._replace(usage_id='usage-2'))
+    block = TestBlock(runtime, DictFieldData({}), sids._replace(usage_id=TestKey("testtype", "usage-2")))
     assert unique_a != block.field_a
     assert unique_b != block.field_b
 
@@ -828,7 +842,7 @@ def test_set_incomparable_fields():
     not_timezone_aware = dt.datetime(2015, 1, 1)
     timezone_aware = dt.datetime(2015, 1, 1, tzinfo=pytz.UTC)
     runtime = TestRuntime(services={'field-data': DictFieldData({})})
-    field_tester = FieldTester(runtime, scope_ids=Mock(spec=ScopeIds))
+    field_tester = FieldTester(runtime, scope_ids=Mock(ScopeIds))
     field_tester.incomparable = not_timezone_aware
     field_tester.incomparable = timezone_aware
     assert field_tester.incomparable == timezone_aware
@@ -1198,3 +1212,50 @@ class ScoreFieldTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             field.from_json(data)
+
+
+@ddt.ddt
+class ScopeIdsValidationTest(unittest.TestCase):
+    """
+    Tests that XBlocks reject scope IDs which are not of the expected types.
+
+    See https://github.com/openedx/XBlock/issues/784.
+    """
+    usage_key = TestKey("test_block", "usage")
+    def_key = TestKey("test_block", "definition")
+
+    def _make_block(self, scope_ids):
+        runtime = TestRuntime(services={'field-data': DictFieldData({})})
+        return XBlock(runtime, scope_ids=scope_ids)
+
+    def test_valid_scope_ids(self):
+        block = self._make_block(ScopeIds("user", "test_block", self.def_key, self.usage_key))
+        assert block.scope_ids.usage_id == self.usage_key
+        assert block.scope_ids.def_id == self.def_key
+
+    def test_def_id_can_be_none(self):
+        block = self._make_block(ScopeIds("user", "test_block", None, self.usage_key))
+        assert block.scope_ids.def_id is None
+
+    @ddt.data(None, "user_id", ("user_id", "test_block", "def_id", "usage_id"))
+    def test_scope_ids_must_be_scope_ids_instance(self, scope_ids):
+        with self.assertRaisesRegex(TypeError, "should be a ScopeIds instance"):
+            self._make_block(scope_ids)
+
+    @ddt.data("usage_id", None, 123)
+    def test_usage_id_must_be_usage_key(self, usage_id):
+        with self.assertRaisesRegex(TypeError, "should be a UsageKey"):
+            self._make_block(ScopeIds("user", "test_block", self.def_key, usage_id))
+
+    @ddt.data("def_id", 123)
+    def test_def_id_must_not_be_raw_value(self, def_id):
+        with self.assertRaisesRegex(TypeError, "should be a DefinitionKey"):
+            self._make_block(ScopeIds("user", "test_block", def_id, self.usage_key))
+
+    def test_block_type_must_be_str(self):
+        with self.assertRaisesRegex(TypeError, "should be a str"):
+            self._make_block(ScopeIds("user", None, self.def_key, self.usage_key))
+
+    def test_user_id_type(self):
+        with self.assertRaisesRegex(TypeError, "should be an int, str, or None"):
+            self._make_block(ScopeIds(1.5, "test_block", self.def_key, self.usage_key))
