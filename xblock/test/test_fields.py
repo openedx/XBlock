@@ -1212,3 +1212,50 @@ class ScoreFieldTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             field.from_json(data)
+
+
+@ddt.ddt
+class ScopeIdsValidationTest(unittest.TestCase):
+    """
+    Tests that XBlocks reject scope IDs which are not of the expected types.
+
+    See https://github.com/openedx/XBlock/issues/784.
+    """
+    usage_key = TestKey("test_block", "usage")
+    def_key = TestKey("test_block", "definition")
+
+    def _make_block(self, scope_ids):
+        runtime = TestRuntime(services={'field-data': DictFieldData({})})
+        return XBlock(runtime, scope_ids=scope_ids)
+
+    def test_valid_scope_ids(self):
+        block = self._make_block(ScopeIds("user", "test_block", self.def_key, self.usage_key))
+        assert block.scope_ids.usage_id == self.usage_key
+        assert block.scope_ids.def_id == self.def_key
+
+    def test_def_id_can_be_none(self):
+        block = self._make_block(ScopeIds("user", "test_block", None, self.usage_key))
+        assert block.scope_ids.def_id is None
+
+    @ddt.data(None, "user_id", ("user_id", "test_block", "def_id", "usage_id"))
+    def test_scope_ids_must_be_scope_ids_instance(self, scope_ids):
+        with self.assertRaisesRegex(TypeError, "should be a ScopeIds instance"):
+            self._make_block(scope_ids)
+
+    @ddt.data("usage_id", None, 123)
+    def test_usage_id_must_be_usage_key(self, usage_id):
+        with self.assertRaisesRegex(TypeError, "should be a UsageKey"):
+            self._make_block(ScopeIds("user", "test_block", self.def_key, usage_id))
+
+    @ddt.data("def_id", 123)
+    def test_def_id_must_not_be_raw_value(self, def_id):
+        with self.assertRaisesRegex(TypeError, "should be a DefinitionKey"):
+            self._make_block(ScopeIds("user", "test_block", def_id, self.usage_key))
+
+    def test_block_type_must_be_str(self):
+        with self.assertRaisesRegex(TypeError, "should be a str"):
+            self._make_block(ScopeIds("user", None, self.def_key, self.usage_key))
+
+    def test_user_id_type(self):
+        with self.assertRaisesRegex(TypeError, "should be an int, str, or None"):
+            self._make_block(ScopeIds(1.5, "test_block", self.def_key, self.usage_key))

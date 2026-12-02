@@ -439,14 +439,9 @@ class Blocklike(metaclass=_AutoNamedFieldsMetaclass):
         Equivalent to `.scope_ids.usage_id.context_key`.
 
         Returns:
-        * `LearningContextKey`, if `.scope_ids.usage_id` is a `UsageKey` instance.
-        * `None`, otherwise.
-
-        After https://github.com/openedx/XBlock/issues/708 is complete, we can assume that
-        `.scope_ids.usage_id` is always a `UsageKey`, and that this method will
-        always return a `LearningContextKey`.
+        * `LearningContextKey`
         """
-        return getattr(self.scope_ids.usage_id, "context_key", None)
+        return self.scope_ids.usage_id.context_key
 
     def index_dictionary(self):
         """

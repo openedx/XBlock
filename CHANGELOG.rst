@@ -5,12 +5,13 @@ Change history for XBlock
 Unreleased
 ----------
 
-* **BREAKING:** Raise an exception when scope IDs are missing or are not the expected types. In
-  particular, definition IDs must be DefinitionKey instances and usage IDs must be
-  UsageKey instances. This has been effectively true within edx-platform (the lone
-  production client of the XBlock library) for a long time, but explictly
-  enforcing it will now allow us to add strong type annotations to XBlock in an
-  upcoming release.
+* **BREAKING:** Raise a ``TypeError`` when scope IDs are missing or are not the
+  expected types. Usage IDs must be ``UsageKey`` instances. Definition IDs must be
+  ``DefinitionKey``, ``UsageKey``, ``ObjectId`` or ``LocalId`` instances, or ``None``;
+  raw strings are no longer accepted. This has been effectively true within
+  edx-platform (the lone production client of the XBlock library) for a long time,
+  but explicitly enforcing it will now allow us to add strong type annotations to
+  XBlock in an upcoming release.
   See `#784 <https://github.com/openedx/XBlock/issues/784>`_.
 * Fixed ``webob_to_django_response`` dropping all but the last ``Set-Cookie``
   header; they are now loaded into the Django response's cookie jar so every

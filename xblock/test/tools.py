@@ -215,12 +215,12 @@ class ToyIdManager(IdReader, IdGenerator):
         except KeyError:
             raise NoSuchUsage(repr(usage_id))  # pylint: disable= raise-missing-from
 
-    def create_definition(self, block_type: str, slug: str | None = None) -> DefinitionScopeId:
+    def create_definition(self, block_type: str, slug: str | None = None) -> DefinitionKey:
         """Make a definition, storing its block type."""
         prefix = "d"
         if slug:
             prefix += "_" + slug
-        def_id = self._next_id(prefix)  # note that str is a valid DefinitionId
+        def_id = TestKey(block_type, self._next_id(prefix))
         self._definitions[def_id] = block_type
         return def_id
 

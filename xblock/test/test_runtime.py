@@ -629,7 +629,7 @@ class TestRuntimeGetBlock(TestCase):
         self.runtime = TestRuntime(self.id_reader, services={'field-data': self.field_data})
         self.runtime.user_id = self.user_id
 
-        self.usage_id = 'usage_id'
+        self.usage_id = TestKey('test_block', 'usage_id')
 
         # Can only get a definition id from the id_reader
         self.def_id = self.id_reader.get_definition_id.return_value

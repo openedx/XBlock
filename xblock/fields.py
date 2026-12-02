@@ -248,7 +248,7 @@ class Scope(ScopeBase):
 
 
 UserScopeId: t.TypeAlias = int | str | None
-DefinitionScopeId: t.TypeAlias = DefinitionKey | UsageKey | ObjectId | LocalId | str | None
+DefinitionScopeId: t.TypeAlias = DefinitionKey | UsageKey | ObjectId | LocalId | None
 
 
 class ScopeIds(namedtuple('ScopeIds', 'user_id block_type def_id usage_id')):
@@ -262,21 +262,21 @@ class ScopeIds(namedtuple('ScopeIds', 'user_id block_type def_id usage_id')):
 
     def validate_types(self):
         """
-        Raise an AssertionError if any of the ids are an unexpected type.
+        Raise a TypeError if any of the ids are an unexpected type.
 
         Originally, these fields were all freely-typed; but in practice,
         edx-platform's XBlock runtime would fail if the ids did not match the
         types below. In order to make the XBlock library reflect the
         edx-platform reality and improve type-safety, we've decided to actually
         enforce the types here, per:
-        https://github.com/openedx/XBlock/issues/708
+        https://github.com/openedx/XBlock/issues/784
         """
         if not isinstance(self.user_id, UserScopeId):
             raise TypeError(f"got {self.user_id=}; should be an int, str, or None")
         if not isinstance(self.block_type, str):
             raise TypeError(f"got {self.block_type=}; should be a str")
         if not isinstance(self.def_id, DefinitionScopeId):
-            raise TypeError(f"got {self.def_id=}; should be one of: {DefinitionScopeId}")
+            raise TypeError(f"got {self.def_id=}; should be a DefinitionKey, UsageKey, ObjectId, LocalId, or None")
         if not isinstance(self.usage_id, UsageKey):
             raise TypeError(f"got {self.usage_id=}; should be a UsageKey")
 
