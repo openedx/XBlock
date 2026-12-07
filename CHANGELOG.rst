@@ -14,6 +14,7 @@ Unreleased
   Relates to `openedx/openedx-platform#38680 <https://github.com/openedx/openedx-platform/issues/38680>`_.
 * Deprecated ``ObjectAggregator`` from ``xblock.runtime``; it had no production
   callers and will be removed in a future major release.
+* Added ``ViewDeclined``, raised by a view that declines to render a block.
 
 6.2.0 - 2026-06-09
 ------------------

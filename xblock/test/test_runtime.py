@@ -17,6 +17,7 @@ from xblock.exceptions import (
     NoSuchUsage,
     NoSuchViewError,
     FieldDataDeprecationWarning,
+    ViewDeclined,
 )
 from xblock.fields import BlockScope, Scope, String, ScopeIds, List, UserScope, Integer
 from xblock.runtime import (
@@ -263,6 +264,32 @@ def test_runtime_render():
     no_fallback_tester = TestXBlockNoFallback(Mock(), scope_ids=Mock(spec=ScopeIds))
     with pytest.raises(NoSuchViewError):
         runtime.render(no_fallback_tester, 'test_nonexistent_view', [update_string])
+
+
+class DecliningXBlock(XBlock):
+    """
+    XBlock with a view that declines to render it
+    """
+    def declining_view(self, context):
+        """
+        A view that declines, with a reason
+        """
+        raise ViewDeclined("This problem is randomized per learner.")
+
+
+def test_runtime_render_lets_view_declined_through():
+    runtime = TestRuntime(Mock(spec=IdReader), services={'field-data': DictFieldData({})})
+    block = DecliningXBlock(runtime, scope_ids=Mock(spec=ScopeIds))
+
+    with pytest.raises(ViewDeclined) as excinfo:
+        runtime.render(block, 'declining_view')
+
+    assert str(excinfo.value) == "This problem is randomized per learner."
+
+
+def test_view_declined_is_not_a_missing_view():
+    assert not issubclass(ViewDeclined, NotImplementedError)
+    assert not issubclass(ViewDeclined, NoSuchViewError)
 
 
 class SerialDefaultKVS(DictKeyValueStore):
