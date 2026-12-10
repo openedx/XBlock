@@ -5,6 +5,10 @@ Change history for XBlock
 Unreleased
 ----------
 
+* Made ``class_lazy`` properties safe to read from several threads at once: a
+  reader no longer gets ``None`` while another thread builds the value, and a
+  failed build is retried.
+  Relates to `openedx/XBlock#976 <https://github.com/openedx/XBlock/issues/976>`_.
 * Fixed ``webob_to_django_response`` dropping all but the last ``Set-Cookie``
   header; they are now loaded into the Django response's cookie jar so every
   cookie is sent to the client.
