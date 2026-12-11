@@ -18,6 +18,13 @@ Unreleased
   Relates to `openedx/openedx-platform#38680 <https://github.com/openedx/openedx-platform/issues/38680>`_.
 * Deprecated ``ObjectAggregator`` from ``xblock.runtime``; it had no production
   callers and will be removed in a future major release.
+* ``Plugin.load_classes()`` (and so ``XBlock.load_classes()`` and
+  ``XBlockAside.load_classes()``) now caches its result for the life of the
+  process, so it no longer reads every installed distribution's entry points on
+  each call. It returns a tuple of ``(identifier, class)`` pairs instead of a
+  generator. A result is only cached if every plugin loaded, so a plugin that
+  fails to import is retried on the next call. ``register_temp_plugin`` resets
+  the cache while it's active.
 
 6.2.0 - 2026-06-09
 ------------------

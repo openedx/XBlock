@@ -14,6 +14,11 @@ log = logging.getLogger(__name__)
 
 PLUGIN_CACHE = {}
 
+# Results of Plugin.load_classes(), keyed by the Plugin class it was called on.
+# Like PLUGIN_CACHE, this assumes the installed plugins don't change while the
+# process runs.
+LOAD_CLASSES_CACHE = {}
+
 
 class PluginMissingError(Exception):
     """Raised when trying to load a plugin from an entry_point that cannot be found."""
@@ -185,8 +190,8 @@ class Plugin:
     def load_classes(cls, fail_silently=True):
         """Load all the classes for a plugin.
 
-        Produces a sequence containing the identifiers and their corresponding
-        classes for all of the available instances of this plugin.
+        Returns a tuple of (identifier, class) pairs for all of the available
+        instances of this plugin.
 
         fail_silently causes the code to simply log warnings if a
         plugin cannot import. The goal is to be able to use part of
@@ -196,19 +201,40 @@ class Plugin:
         this is a good idea, or whether we should see failures early
         (e.g. on startup or first page load), and in what
         contexts. Hence, the flag.
+
+        Reading the entry points of every installed distribution is slow, and
+        some callers (such as Runtime.applicable_aside_types) run for every
+        block that gets rendered, so the result is cached for the life of the
+        process. It's only cached when every class loaded, because an import
+        can fail for reasons that go away later in the process's life (for
+        example, if it runs before Django's app registry is ready). We don't
+        want to hide a plugin until the process restarts because of that.
+        Since a cached result never contains a failure, it's correct for either
+        value of fail_silently.
         """
+        if cls in LOAD_CLASSES_CACHE:
+            return LOAD_CLASSES_CACHE[cls]
+
         all_classes = itertools.chain(
             importlib.metadata.entry_points(group=cls.entry_point),
             (entry_point for identifier, entry_point in iter(cls.extra_entry_points)),
         )
+        loaded = []
+        load_failed = False
         for class_ in all_classes:
             try:
-                yield (class_.name, cls._load_class_entry_point(class_))
+                loaded.append((class_.name, cls._load_class_entry_point(class_)))
             except Exception:  # pylint: disable=broad-except
                 if fail_silently:
                     log.warning('Unable to load %s %r', cls.__name__, class_.name, exc_info=True)
+                    load_failed = True
                 else:
                     raise
+
+        result = tuple(loaded)
+        if not load_failed:
+            LOAD_CLASSES_CACHE[cls] = result
+        return result
 
     @classmethod
     def register_temp_plugin(cls, class_, identifier=None, dist='xblock', group='xblock.v1'):
@@ -236,18 +262,21 @@ class Plugin:
         def _decorator(func):
             @functools.wraps(func)
             def _inner(*args, **kwargs):
-                global PLUGIN_CACHE  # pylint: disable=global-statement
+                global PLUGIN_CACHE, LOAD_CLASSES_CACHE  # pylint: disable=global-statement
 
                 old = list(cls.extra_entry_points)
                 old_cache = PLUGIN_CACHE
+                old_load_classes_cache = LOAD_CLASSES_CACHE
 
                 cls.extra_entry_points.append((identifier, entry_point))  # pylint: disable=no-member
                 PLUGIN_CACHE = {}
+                LOAD_CLASSES_CACHE = {}
 
                 try:
                     return func(*args, **kwargs)
                 finally:
                     cls.extra_entry_points = old
                     PLUGIN_CACHE = old_cache
+                    LOAD_CLASSES_CACHE = old_load_classes_cache
             return _inner
         return _decorator
