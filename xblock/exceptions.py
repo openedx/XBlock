@@ -84,6 +84,15 @@ class NoSuchViewError(Exception):
         self.message = f"Unable to find view {view_name!r} on block {block!r}"
 
 
+class ViewDeclined(Exception):
+    """
+    Raised by a view to decline rendering the block.
+
+    For example, a view rendered with no learner (such as an offline view)
+    cannot show a problem that is randomized per learner.
+    """
+
+
 class NoSuchHandlerError(Exception):
     """
     Raised to indicate that the requested handler was not found.
