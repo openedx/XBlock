@@ -23,5 +23,6 @@ in depth and guides developers through the process of creating an XBlock.
     exceptions
     fragments
     decisions/0001-service-entry-points
+    types
     xblock-tutorial/index
     xblock-utils/index
