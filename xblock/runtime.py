@@ -31,6 +31,7 @@ from xblock.exceptions import (
     FieldDataDeprecationWarning,
     UserIdDeprecationWarning,
 )
+from xblock.types import JsonType
 
 log = logging.getLogger(__name__)
 
@@ -1259,6 +1260,16 @@ class Runtime(metaclass=ABCMeta):
             if family_id == family.entry_point:
                 return family
         raise ValueError(f'No such family: {family_id}')
+
+    def theme_configuration(self, version: str) -> None | dict[str, JsonType]:
+        """
+        Produces frontend theming configuration intended for a specific version of the platform.
+        If that version's theming is no longer supported, or the backend cannot provide it, returns
+        None.
+        """
+        # A true implementation must be provided by the platform. None is always a valid response,
+        # as the version might not be implemented, and we implement none of them here.
+        return None
 
 
 class ObjectAggregator:
