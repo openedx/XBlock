@@ -1,0 +1,59 @@
+{
+  "name": "@openedx/xblock-react-utils",
+  "version": "1.0.0",
+  "description": "Utilities, hooks and context for building Open edX XBlocks using React",
+  "license": "Apache-2.0",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./testing": {
+      "import": "./dist/testing/index.js",
+      "types": "./dist/testing/index.d.ts"
+    }
+  },
+  "scripts": {
+    "prepublishOnly": "npm build",
+    "build": "tsup src/index.ts src/testing/index.ts --format esm --dts --external vitest",
+    "lint": "tsc --noEmit && oxfmt --check && oxlint .",
+    "lint:fix": "oxlint --fix . && oxfmt",
+    "test": "vitest",
+    "format": "oxfmt"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/jquery": "^4.0.1",
+    "@types/jquery-mockjax": "^3.0.0",
+    "@types/jsdom": "^30.0.0",
+    "@types/react": "^18.0.0",
+    "@types/react-dom": "^18.0.0",
+    "@vitest/coverage-v8": "^5.1.0",
+    "globals": "^17.14.0",
+    "jquery": "^4.0.0",
+    "jquery-mockjax": "^3.0.1",
+    "jsdom": "^31.0.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.92.0",
+    "shadow-dom-testing-library": "^1.14.2",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "5.1.0"
+  },
+  "peerDependencies": {
+    "@testing-library/react": "*",
+    "@types/jquery": "*",
+    "react": "*",
+    "react-dom": "*",
+    "react-intl": "*",
+    "vitest": "*"
+  }
+}
