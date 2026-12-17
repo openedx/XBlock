@@ -23,7 +23,8 @@ in depth and guides developers through the process of creating an XBlock.
     exceptions
     fragments
     decisions/0001-service-entry-points
-    decisions/0002-react-paragon-and-theming
+    decisions/0002-react-paragon-xblocks
+    decisions/0003-xblock-theming
     types
     xblock-tutorial/index
     xblock-utils/index
