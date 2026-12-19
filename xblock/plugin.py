@@ -297,7 +297,7 @@ class Plugin:
                 old_cache = PLUGIN_CACHE
                 old_load_classes_cache = LOAD_CLASSES_CACHE
 
-                cls.extra_entry_points.append((identifier, entry_point))  # pylint: disable=no-member
+                cls.extra_entry_points.append((identifier, entry_point))
                 PLUGIN_CACHE = {}
                 LOAD_CLASSES_CACHE = {}
 
