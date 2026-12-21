@@ -1,21 +1,17 @@
 """
-Template tags for handling i18n translations for xblocks
+XBlock-aware ``trans`` and ``blocktrans`` (and ``translate`` and ``blocktranslate``) template tags.
 
-Based on: https://github.com/eduNEXT/django-xblock-i18n
+With an XBlock i18n service in the template context as ``_i18n_service``, strings in the service's
+catalog are translated by it; everything else uses Django's translation. If a template also loads
+Django's ``i18n``, load this library last: ``{% load i18n xblock_i18n %}``.
 
-``trans`` and ``blocktrans`` here behave like Django's, except that when the template context
-holds an XBlock i18n service under the ``_i18n_service`` key, strings in that service's catalog
-are translated by it. Everything else falls through to Django's own translation for the active
-language.
+``ResourceLoader.render_django_template`` loads it as ``i18n`` or ``xblock_i18n``. Django's own
+engine loads it as ``xblock_i18n`` when ``xblock.django`` is installed.
 
-This library is loadable in two ways:
-
-* ``xblock.utils.resources.ResourceLoader.render_django_template`` maps both ``{% load i18n %}``
-  and ``{% load xblock_i18n %}`` to it.
-* With ``xblock.django`` in ``INSTALLED_APPS``, Django's own template engine finds it as
-  ``{% load xblock_i18n %}``.
+Originally based on https://github.com/eduNEXT/django-xblock-i18n.
 """
 
+import gettext
 from contextlib import contextmanager
 
 from django.conf import settings
@@ -42,28 +38,48 @@ class BlockFirstTranslation:
     def __init__(self, i18n_service, fallback):
         self._service = i18n_service
         self._fallback = fallback
-        # A GNUTranslations-style catalog: a mapping from msgid (or (msgid, plural index)) to
-        # translation. Services without one, such as xblock.runtime.NullI18nService, translate nothing.
-        self._catalog = getattr(i18n_service, "_catalog", None) or {}
+        self._catalogs = self._service_catalogs(i18n_service)
+
+    @staticmethod
+    def _service_catalogs(i18n_service):
+        """
+        Return the catalogs the service translates from: its own, then each base-language fallback
+        (``fr_CA`` -> ``fr``). Only ``gettext`` translation objects are followed, so a ``Mock``
+        service cannot make the walk run forever.
+        """
+        catalogs, seen = [], set()
+        translator = i18n_service
+        while id(translator) not in seen:
+            seen.add(id(translator))
+            catalog = getattr(translator, "_catalog", None)
+            if catalog:
+                catalogs.append(catalog)
+            translator = getattr(translator, "_fallback", None)
+            if not isinstance(translator, gettext.NullTranslations):
+                break
+        return catalogs
+
+    def _service_has(self, *keys):
+        return any(key in catalog for catalog in self._catalogs for key in keys)
 
     def gettext(self, message):
-        if message in self._catalog:
+        if self._service_has(message):
             return self._service.gettext(message)
         return self._fallback.gettext(message)
 
     def ngettext(self, msgid1, msgid2, n):
-        if (msgid1, 0) in self._catalog or (msgid1, 1) in self._catalog:
+        if self._service_has((msgid1, 0), (msgid1, 1)):
             return self._service.ngettext(msgid1, msgid2, n)
         return self._fallback.ngettext(msgid1, msgid2, n)
 
     def pgettext(self, context, message):
-        if f"{context}{CONTEXT_SEPARATOR}{message}" in self._catalog:
+        if self._service_has(f"{context}{CONTEXT_SEPARATOR}{message}"):
             return self._service.pgettext(context, message)
         return self._fallback.pgettext(context, message)
 
     def npgettext(self, context, msgid1, msgid2, n):
         key = f"{context}{CONTEXT_SEPARATOR}{msgid1}"
-        if (key, 0) in self._catalog or (key, 1) in self._catalog:
+        if self._service_has((key, 0), (key, 1)):
             return self._service.npgettext(context, msgid1, msgid2, n)
         return self._fallback.npgettext(context, msgid1, msgid2, n)
 
@@ -77,13 +93,8 @@ class BlockFirstTranslation:
 @contextmanager
 def block_translation(i18n_service):
     """
-    Make ``i18n_service`` the first place Django's translation functions look, for the current thread.
-
-    Django's ``{% trans %}`` and ``{% blocktrans %}`` call ``django.utils.translation.gettext`` and
-    friends, which consult the thread-local active translation object. This installs a
-    ``BlockFirstTranslation`` wrapping the current one for the duration of the block, and puts the
-    previous object back afterwards. Nothing shared is modified, so nothing leaks between renders
-    or between blocks.
+    Make ``i18n_service`` the first place Django's translation functions look, in this thread only,
+    and restore the previous active translation afterwards. Nothing shared is modified.
     """
     previous = getattr(trans_real._active, "value", _UNSET)  # pylint: disable=protected-access
     fallback = previous if previous is not _UNSET else trans_real.translation(settings.LANGUAGE_CODE)
@@ -118,17 +129,19 @@ class ProxyTransNode(Node):
             return self.do_translate.render(context)
 
 
+@register.tag('translate')
 @register.tag('trans')
 def xblock_translate(parser, token):
     """
-    Proxy implementation of the i18n `trans` tag.
+    Proxy implementation of the i18n `trans` / `translate` tag.
     """
     return ProxyTransNode(i18n.do_translate(parser, token))
 
 
+@register.tag('blocktranslate')
 @register.tag('blocktrans')
 def xblock_translate_block(parser, token):
     """
-    Proxy implementation of the i18n `blocktrans` tag.
+    Proxy implementation of the i18n `blocktrans` / `blocktranslate` tag.
     """
     return ProxyTransNode(i18n.do_block_translate(parser, token))

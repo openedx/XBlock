@@ -176,29 +176,24 @@ To learn more, refer to the  page.
 Translating Django templates
 ----------------------------
 
-``{% trans %}`` and ``{% blocktrans %}`` in a block's Django templates can translate through the
-block's ``i18n`` service, i.e. the block's own catalog, instead of the host's global catalog. Two ways
-to get that:
+``{% trans %}`` and ``{% blocktrans %}`` (or ``translate`` and ``blocktranslate``) can translate with
+the block's own catalog, through its ``i18n`` service:
 
-* ``ResourceLoader.render_django_template(path, context, i18n_service=...)`` renders a template
-  that ships inside the block's package. Its engine has no template loaders, so ``{% include %}``
-  does not work there, and both ``{% load i18n %}`` and ``{% load xblock_i18n %}`` give the
-  block-aware tags.
-
-* Templates rendered by Django's own engine (``render_to_string``, ``{% include %}`` and template
-  caching all work) can ``{% load xblock_i18n %}`` when ``"xblock.django"`` is in the host's
-  ``INSTALLED_APPS``. Put the service in the context under ``_i18n_service``:
+* ``ResourceLoader.render_django_template(path, context, i18n_service=...)``: use ``{% load i18n %}``
+  or ``{% load xblock_i18n %}``. ``{% include %}`` is not supported.
+* Django's own engine (``render_to_string``, ``{% include %}``, cached templates): add
+  ``"xblock.django"`` to ``INSTALLED_APPS``, use ``{% load xblock_i18n %}``, and pass the service as
+  ``_i18n_service``:
 
   .. code:: python
-
-      from django.template.loader import render_to_string
 
       html = render_to_string(
           "my_block/student_view.html",
           {**context, "_i18n_service": self.runtime.service(self, "i18n")},
       )
 
-Strings missing from the block's catalog fall back to Django's translation for the active language.
+Strings missing from the block's catalog and its base language (e.g. ``fr`` for ``fr_CA``) use
+Django's translation. If a template loads both libraries, load ``xblock_i18n`` last.
 
 .. toctree::
     :caption: Contents:
