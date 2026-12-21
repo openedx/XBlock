@@ -75,14 +75,6 @@ const getThemes = (themeConfig?: ThemeConfig | null) => {
 // Stylesheets we attach inside it will not affect outside content, and any outside
 // styling will leak inside it. However, for this to work all the styling need to be
 // inside the Shadow DOM.
-// There are currently a few issues with this which is why it's disabled:
-// - Paragon CSS doesn't use the :host selector for variables.
-// - Variables scoped to :root will only work inside the Shadow DOM if included
-//   in a stylesheet outside the Shadow DOM. If loaded inside the Shadow DOM,
-//   they will not be available.
-// - Variables scoped to :host will work inside the Shadow DOM if the stylesheet
-//   is loaded inside the Shadow DOM. PR here: https://github.com/openedx/paragon/pull/4282
-// So we temporarily need to load the Paragon CSS both inside and outside the Shadow DOM.
 
 interface XBlockRootParams {
   runtime: XBlockRuntime;
@@ -117,16 +109,13 @@ export const createXBlockRoot =
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = url;
-      shadowRoot?.appendChild(link);
-      if (!document.head.querySelector(`link[href="${url}"]`)) {
-        document.head.appendChild(link.cloneNode());
-      }
+      shadowRoot.appendChild(link);
     });
     theme.forEach((url) => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = url;
-      shadowRoot?.appendChild(link);
+      shadowRoot.appendChild(link);
       if (!document.head.querySelector(`link[href="${url}"]`)) {
         document.head.appendChild(link.cloneNode());
       }
