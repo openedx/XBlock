@@ -1,10 +1,12 @@
-.. DEPRECATED: This changelog is no longer maintained. Release notes are
-   published only on the GitHub Releases page:
-   https://github.com/openedx/XBlock/releases
-
 =========================
 Change history for XBlock
 =========================
+
+.. note::
+
+   **DEPRECATED:** This changelog is no longer maintained. Release notes are
+   published only on the
+   `GitHub Releases page <https://github.com/openedx/XBlock/releases>`_.
 
 Unreleased
 ----------
