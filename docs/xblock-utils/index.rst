@@ -173,6 +173,28 @@ See :ref:`theming-support` for details.
 
 To learn more, refer to the  page.
 
+Translating Django templates
+----------------------------
+
+``{% trans %}`` and ``{% blocktrans %}`` (or ``translate`` and ``blocktranslate``) can translate with
+the block's own catalog, through its ``i18n`` service:
+
+* ``ResourceLoader.render_django_template(path, context, i18n_service=...)``: use ``{% load i18n %}``
+  or ``{% load xblock_i18n %}``. ``{% include %}`` is not supported.
+* Django's own engine (``render_to_string``, ``{% include %}``, cached templates): add
+  ``"xblock.django"`` to ``INSTALLED_APPS``, use ``{% load xblock_i18n %}``, and pass the service as
+  ``_i18n_service``:
+
+  .. code:: python
+
+      html = render_to_string(
+          "my_block/student_view.html",
+          {**context, "_i18n_service": self.runtime.service(self, "i18n")},
+      )
+
+Strings missing from the block's catalog and its base language (e.g. ``fr`` for ``fr_CA``) use
+Django's translation. If a template loads both libraries, load ``xblock_i18n`` last.
+
 .. toctree::
     :caption: Contents:
 
