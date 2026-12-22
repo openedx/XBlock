@@ -91,16 +91,13 @@ Every time you develop something in this repo
 Deploying
 ---------
 
-To package a new release:
+Merges to ``master`` are released to PyPI automatically by `python-semantic-release`_. It picks
+the next version from the `Conventional Commits`_ messages since the last release and publishes the
+release notes on the `GitHub Releases page`_.
 
-#. Describe the release in `CHANGELOG.rst`_
-
-#. Update the ``__version__`` number in `xblock/__init__.py`_
-
-#. Use the github release mechanism to release a new version. This will tag and publish the package.
-
-.. _CHANGELOG.rst: https://github.com/openedx/XBlock/blob/master/CHANGELOG.rst
-.. _xblock/__init__.py: https://github.com/openedx/XBlock/blob/master/xblock/__init__.py
+.. _python-semantic-release: https://python-semantic-release.readthedocs.io/
+.. _Conventional Commits: https://open-edx-proposals.readthedocs.io/en/latest/best-practices/oep-0051-bp-conventional-commits.html
+.. _GitHub Releases page: https://github.com/openedx/XBlock/releases
 
 Using the XBlock-SDK
 ********************
