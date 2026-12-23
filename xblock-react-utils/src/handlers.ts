@@ -1,5 +1,3 @@
-import type { SaveStudioBlockParams } from "./types.ts";
-
 const defaultArgs = () => ({
   contentType: "application/json",
   method: "POST",
@@ -33,30 +31,4 @@ export const callServer = <T, C = unknown>(args: StudioCallAjaxSettings<C>): Pro
       .done(resolve)
       .fail(reject);
   });
-};
-
-/**
- * Convenience function for saving a block in studio which includes notifications to the runtime of
- * save stop/start.
- */
-export const saveStudioBlock = async <T, R = void>({
-  saveUrl,
-  data,
-  runtime,
-  errorMessage = "Failed to save configuration",
-}: SaveStudioBlockParams<T>): Promise<R> => {
-  runtime.notify("save", { state: "start" });
-  let result: R;
-  try {
-    result = await callServer<R, T>({ url: saveUrl, data });
-    runtime.notify("save", { state: "end" });
-  } catch (response: any) {
-    const message = typeof errorMessage === "function" ? errorMessage(response) : errorMessage;
-    runtime.notify("error", {
-      title: "Save Error",
-      message: message,
-    });
-    throw response;
-  }
-  return result;
 };

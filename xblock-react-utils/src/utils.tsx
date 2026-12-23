@@ -120,10 +120,14 @@ export const createXBlockRoot =
         document.head.appendChild(link.cloneNode());
       }
     });
+    const locale = config.locale || "en";
+    const messages = config.messages || {};
     return createRoot(root).render(
       <StrictMode>
         <RuntimeContext.Provider value={{ runtime, element: rootElement }}>
-          <IntlProvider locale="en">{children}</IntlProvider>
+          <IntlProvider locale={locale} messages={messages}>
+            {children}
+          </IntlProvider>
         </RuntimeContext.Provider>
       </StrictMode>,
     );

@@ -1,3 +1,5 @@
+import { type MessageFormatElement } from "react-intl";
+
 export interface XBlockRuntime {
   handlerUrl: (element: Element | null, action: string) => string;
   notify: (action: string, data: object) => void;
@@ -21,11 +23,6 @@ export interface ThemeConfig {
 
 export interface XBlockConfig {
   theme?: ThemeConfig | null;
-}
-
-export interface SaveStudioBlockParams<T = unknown> {
-  saveUrl: string;
-  data: T;
-  runtime: XBlockRuntime;
-  errorMessage?: string | ((response: unknown) => string);
+  locale?: string;
+  messages?: Record<string, string> | Record<string, MessageFormatElement[]>;
 }
