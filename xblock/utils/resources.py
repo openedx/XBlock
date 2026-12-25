@@ -1,15 +1,33 @@
 """
 Helper class (ResourceLoader) for loading resources used by an XBlock
 """
+import functools
 import os
 import sys
 import warnings
 
 import importlib.resources
+from django.apps import apps
 from django.template import Context, Engine, Template
 from django.template.backends.django import get_installed_libraries
 from mako.lookup import TemplateLookup as MakoTemplateLookup
 from mako.template import Template as MakoTemplate
+
+
+@functools.lru_cache(maxsize=1)
+def _get_django_engine(installed_apps):  # pylint: disable=unused-argument
+    """
+    Return the engine that compiles XBlocks' Django templates.
+
+    Making one is slow, because finding the installed template tag libraries means trying to import a ``templatetags``
+    package from every installed app. The installed apps are the cache key, so that tests can override INSTALLED_APPS.
+
+    Only the engine is reused. Templates still have to be compiled for every render, because the nodes of the XBlock
+    i18n tags keep state from their first render.
+    """
+    libraries = get_installed_libraries()
+    libraries['i18n'] = 'xblock.utils.templatetags.i18n'
+    return Engine(libraries=libraries)
 
 
 class ResourceLoader:
@@ -35,13 +53,7 @@ class ResourceLoader:
         """
         context = context or {}
         context['_i18n_service'] = i18n_service
-        libraries = {
-            'i18n': 'xblock.utils.templatetags.i18n',
-        }
-
-        installed_libraries = get_installed_libraries()
-        installed_libraries.update(libraries)
-        engine = Engine(libraries=installed_libraries)
+        engine = _get_django_engine(tuple(app.name for app in apps.get_app_configs()))
 
         template_str = self.load_unicode(template_path)
         template = Template(template_str, engine=engine)
