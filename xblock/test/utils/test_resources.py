@@ -8,7 +8,11 @@ import unittest
 from unittest.mock import DEFAULT, patch
 
 import importlib.resources
+from django.template import TemplateSyntaxError
+from django.test.utils import modify_settings
+from django.utils import translation
 
+from xblock.utils import resources
 from xblock.utils.resources import ResourceLoader
 
 expected_string = """\
@@ -184,6 +188,37 @@ class TestResourceLoader(unittest.TestCase):
                                           context=example_context,
                                           i18n_service=MockI18nService())
         self.assertEqual(s, expected_localized_template)
+
+    def test_render_django_template_reuses_engine(self):
+        """
+        The installed template tag libraries are only looked up once, whichever block or template asks for them.
+        """
+        resources._get_django_engine.cache_clear()  # pylint: disable=protected-access
+        with patch.object(
+            resources, 'get_installed_libraries', wraps=resources.get_installed_libraries
+        ) as mock_get_installed_libraries:
+            for loader in (ResourceLoader(__name__), ResourceLoader("xblock.test.utils")):
+                s = loader.render_django_template("data/simple_django_template.txt", example_context)
+                self.assertEqual(s, expected_filled_template)
+                s = loader.render_django_template("data/l10n_django_template.txt", example_context)
+                self.assertEqual(s, expected_localized_template)
+
+        self.assertEqual(mock_get_installed_libraries.call_count, 1)
+
+    def test_render_django_template_with_other_installed_apps(self):
+        """
+        Overriding INSTALLED_APPS changes which template tag libraries there are.
+        """
+        # Changing INSTALLED_APPS makes Django reload its translations. Activate the reloaded ones for the other tests.
+        self.addCleanup(translation.activate, translation.get_language())
+        loader = ResourceLoader(__name__)
+        admin_template = "{% load admin_urls %}{{ name }}"
+        with patch.object(ResourceLoader, 'load_unicode', return_value=admin_template):
+            self.assertEqual(loader.render_django_template("template.txt", {"name": "Name"}), "Name")
+            with modify_settings(INSTALLED_APPS={'remove': 'django.contrib.admin'}):
+                with self.assertRaises(TemplateSyntaxError):
+                    loader.render_django_template("template.txt", {"name": "Name"})
+            self.assertEqual(loader.render_django_template("template.txt", {"name": "Name"}), "Name")
 
     def test_render_mako_template(self):
         loader = ResourceLoader(__name__)
