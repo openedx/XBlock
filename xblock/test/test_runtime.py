@@ -310,6 +310,14 @@ def test_default_fn():
     assert second_call == 2
 
 
+def test_theme_configuration():
+    key_store = SerialDefaultKVS()
+    field_data = KvsFieldData(key_store)
+    runtime = TestRuntime(services={'field-data': field_data})
+    # Default implementation always returns None.
+    assert runtime.theme_configuration("unsupported") is None
+
+
 class TestSimpleMixin:
     """Toy class for mixin testing"""
     field_x = List(scope=Scope.content)

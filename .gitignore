@@ -9,6 +9,7 @@ local_settings.py
 .tox
 .treerc
 htmlcov
+xblock-react-utils/coverage
 *~
 
 # Documentation
@@ -24,3 +25,7 @@ diff_quality_pylint.html
 
 # IDE
 .idea
+
+# Frontend package artifacts
+xblock-react-utils/dist/
+xblock-react-utils/node_modules/
